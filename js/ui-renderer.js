@@ -29,6 +29,7 @@ function renderAllCards() {
 /**
  * 指定されたカラムのカードを表示する
  * 既存の内容をクリアしてから、カードデータを元に再描画する
+ * 検索・フィルター条件に応じてカードの表示/非表示を制御
  *
  * @param {string} columnId - カラムID（\"todo\" | \"inprogress\" | \"done\"）
  *
@@ -38,17 +39,19 @@ function renderAllCards() {
  * 3. コンテナの既存の内容をクリア
  * 4. DocumentFragmentを作成（パフォーマンス最適化）
  * 5. カードデータをループして、createCardElement()でカード要素を作成
- * 6. DocumentFragmentに追加
- * 7. コンテナにDocumentFragmentを追加（一度のDOM操作で済む）
+ * 6. shouldShowCard(card)で表示判定し、非表示の場合は.d-noneクラスを追加
+ * 7. DocumentFragmentに追加
+ * 8. コンテナにDocumentFragmentを追加（一度のDOM操作で済む）
  *
  * 使用例:
  * renderColumnCards('todo');
- * // ToDoカラムにカードが表示される
+ * // ToDoカラムにカードが表示される（検索・フィルター条件を適用）
  *
  * 注意:
  * - この関数はカード追加・削除・編集後の再描画に使用される
  * - DocumentFragmentを使用することで、DOM操作を最小化してパフォーマンスを向上
  * - 既存の内容をクリアするため、idempotent（何度呼んでも同じ結果）
+ * - 検索・フィルター条件に応じてカードの表示/非表示を制御（Task 8で追加）
  */
 function renderColumnCards(columnId) {
   // 1. getCardsByColumn(columnId) でデータ取得
@@ -83,11 +86,20 @@ function renderColumnCards(columnId) {
     // createCardElement()でカードのHTML要素を作成
     const cardElement = createCardElement(card);
 
-    // DocumentFragmentに追加（まだDOMには追加されない）
+    // 7. shouldShowCard(card)で表示判定（Task 8で追加）
+    // 検索キーワードとフィルター条件の両方をチェック
+    // search-filter.jsで定義されている関数を呼び出す
+    if (!shouldShowCard(card)) {
+      // 非表示の場合は.d-noneクラスを追加（Bootstrap utility class）
+      // d-none: display: none; を適用
+      cardElement.classList.add('d-none');
+    }
+
+    // 8. DocumentFragmentに追加（まだDOMには追加されない）
     fragment.appendChild(cardElement);
   });
 
-  // 7. コンテナにDocumentFragmentを追加（一度のDOM操作で済む）
+  // 9. コンテナにDocumentFragmentを追加（一度のDOM操作で済む）
   // appendChild()で一度にすべてのカードをDOMに追加
   // これにより、リフロー（再描画）が1回で済む
   container.appendChild(fragment);
@@ -96,6 +108,7 @@ function renderColumnCards(columnId) {
 /**
  * カードオブジェクトからカードのDOM要素を作成する
  * テンプレート要素をクローンして、カードの内容とIDを設定する
+ * 検索キーワードがある場合はハイライト表示を適用
  *
  * @param {Object} card - カードオブジェクト
  * @param {string} card.id - カードID
@@ -107,10 +120,11 @@ function renderColumnCards(columnId) {
  * 1. テンプレート要素を取得
  * 2. テンプレートの内容をクローン
  * 3. クローンからカード要素を取得
- * 4. カード内容を設定（textContentでXSS対策）
- * 5. data属性でカードIDを設定
- * 6. draggable属性を設定（Task 7で使用）
- * 7. カード要素を返す
+ * 4. 検索キーワードを取得
+ * 5. 検索キーワードがある場合はハイライト表示、ない場合は通常表示
+ * 6. data属性でカードIDを設定
+ * 7. draggable属性を設定（Task 7で使用）
+ * 8. カード要素を返す
  *
  * 使用例:
  * const card = { id: 'card-123', content: 'タスク', columnId: 'todo' };
@@ -118,8 +132,9 @@ function renderColumnCards(columnId) {
  * document.querySelector('.card-list').appendChild(cardElement);
  *
  * 注意:
- * - textContentを使用することで、HTMLタグが自動的にエスケープされる（XSS対策）
- * - 例: `<script>alert('XSS')</script>` → そのまま文字列として表示
+ * - 検索キーワードがある場合はinnerHTMLを使用（ハイライト表示のため）
+ * - 検索キーワードがない場合はtextContentを使用（XSS対策）
+ * - highlightSearchText()（text-utils.js）内でHTMLエスケープ済みのため、XSS対策は万全
  */
 function createCardElement(card) {
   // 1. テンプレート要素を取得
@@ -136,23 +151,41 @@ function createCardElement(card) {
   // これが実際のカード要素（div.card.kanban-card）
   const cardElement = clone.querySelector('.kanban-card');
 
-  // 4. カード内容を設定（textContentでXSS対策）
-  // querySelector()で.card-content要素を取得してtextContentを設定
-  // textContent: HTMLタグをエスケープするため、XSS対策になる
-  cardElement.querySelector('.card-content').textContent = card.content;
+  // 4. 検索キーワードを取得（Task 8で追加）
+  // search-filter.jsで定義されている関数を呼び出す
+  const keyword = getSearchKeyword();
 
-  // 5. data属性でカードIDを設定
+  // 5. カード内容要素を取得
+  const cardContentElement = cardElement.querySelector('.card-content');
+
+  // 6. 検索キーワードがある場合はハイライト表示、ない場合は通常表示
+  if (keyword && keyword.length > 0) {
+    // 検索キーワードがある場合: ハイライト表示
+    // highlightSearchText()でキーワードをハイライト
+    // 戻り値はHTMLエスケープ済みの文字列（<mark>タグのみが含まれる）
+    const highlightedContent = highlightSearchText(card.content, keyword);
+    // innerHTMLで設定（<mark>タグを有効にするため）
+    // highlightSearchText()内でエスケープ済みのため、XSS対策は万全
+    cardContentElement.innerHTML = highlightedContent;
+  } else {
+    // 検索キーワードがない場合: 通常表示
+    // textContentで設定（XSS対策）
+    // HTMLタグが自動的にエスケープされる
+    cardContentElement.textContent = card.content;
+  }
+
+  // 7. data属性でカードIDを設定
   // dataset.cardId でdata-card-id属性を設定
   // これにより、イベントハンドラーでカードIDを取得できる
   // 例: <div class="kanban-card" data-card-id="card-123">
   cardElement.dataset.cardId = card.id;
 
-  // 6. draggable属性を設定（Task 7のD&Dで使用）
+  // 8. draggable属性を設定（Task 7のD&Dで使用）
   // draggable = true でドラッグ可能にする
   // テンプレートでも設定されているが、明示的に設定することで意図を明確にする
   cardElement.draggable = true;
 
-  // 7. カード要素を返す
+  // 9. カード要素を返す
   return cardElement;
 }
 

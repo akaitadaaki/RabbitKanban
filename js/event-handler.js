@@ -530,6 +530,7 @@ function setupCardActionListeners() {
  * 注意:
  * - app.jsからシンプルに呼び出せるようにする
  * - setupDragAndDropListeners()はTask 7で実装（drag-handler.js）
+ * - setupSearchFilterListeners()はTask 8で実装（search-filter-handlers.js）
  */
 function setupEventListeners() {
   // 以下の関数を順次呼び出す:
@@ -548,4 +549,7 @@ function setupEventListeners() {
 
   // ドラッグ&ドロップのイベントリスナー設定（Task 7で実装、drag-handler.js）
   setupDragAndDropListeners();
+
+  // 検索・フィルターのイベントリスナー設定（Task 8で実装、search-filter-handlers.js）
+  setupSearchFilterListeners();
 }

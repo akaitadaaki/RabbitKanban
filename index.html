@@ -27,6 +27,60 @@
     <div class="py-4">
       <h1 class="text-center mb-4">Rabbit Kanban</h1>
 
+      <!-- 検索・フィルターエリア（Task 8で追加） -->
+      <div class="mb-3">
+        <div class="row g-2">
+          <!-- 検索バー -->
+          <div class="col-12 col-md-6">
+            <div class="input-group">
+              <span class="input-group-text">
+                <span class="iconify" data-icon="lucide:search" data-width="20" data-height="20"></span>
+              </span>
+              <input type="text"
+                     class="form-control"
+                     id="searchInput"
+                     placeholder="カードを検索..."
+                     aria-label="カードを検索">
+              <button class="btn btn-outline-secondary"
+                      type="button"
+                      id="clearSearchBtn">
+                <span class="iconify" data-icon="lucide:x" data-width="16" data-height="16"></span>
+                クリア
+              </button>
+            </div>
+          </div>
+          <!-- フィルターボタン -->
+          <div class="col-12 col-md-6">
+            <div class="btn-group w-100" role="group" aria-label="カラムフィルター">
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn active"
+                      data-filter="all">
+                <span class="iconify" data-icon="lucide:list" data-width="16" data-height="16"></span>
+                全て
+              </button>
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="todo">
+                <span class="iconify" data-icon="lucide:circle-dashed" data-width="16" data-height="16"></span>
+                To Do
+              </button>
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="inprogress">
+                <span class="iconify" data-icon="lucide:loader" data-width="16" data-height="16"></span>
+                In Progress
+              </button>
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="done">
+                <span class="iconify" data-icon="lucide:check-circle" data-width="16" data-height="16"></span>
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 3カラムレイアウト -->
       <!-- Bootstrapグリッドシステム: col-12（スマホ）で縦積み、col-md-4（タブレット以上）で横並び -->
       <!-- g-3: カラム間のギャップ（gutter）を設定 -->
@@ -146,17 +200,23 @@
   <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
 
   <!-- Kanban App JavaScript -->
-  <!-- 読み込み順序が重要: constants → storage → data-manager → ui-renderer → modal → event-handler → drag-handler → app -->
+  <!-- 読み込み順序が重要: constants → storage → data-manager → search-filter → text-utils → ui-renderer → modal → search-filter-handlers → event-handler → drag-handler → app -->
   <!-- constants.js: 他のファイルで使用する定数を定義（STORAGE_KEY, COLUMNS） -->
   <script src="js/constants.js"></script>
   <!-- storage.js: localStorage操作（STORAGE_KEYを使用） -->
   <script src="js/storage.js"></script>
   <!-- data-manager.js: データ管理（COLUMNSを使用、loadFromStorage/saveToStorageを呼び出す） -->
   <script src="js/data-manager.js"></script>
+  <!-- search-filter.js: 検索・フィルター状態管理（Task 8で追加、setSearchKeyword, getSearchKeyword, shouldShowCard等） -->
+  <script src="js/search-filter.js"></script>
+  <!-- text-utils.js: テキスト処理ユーティリティ（Task 8で追加、escapeHtml, highlightSearchText等） -->
+  <script src="js/text-utils.js"></script>
   <!-- ui-renderer.js: カード表示ロジック（renderAllCards, renderColumnCards, createCardElement, showMessage） -->
   <script src="js/ui-renderer.js"></script>
   <!-- modal.js: モーダル管理（initializeModal, openAddModal, closeModal, getModalInput等） -->
   <script src="js/modal.js"></script>
+  <!-- search-filter-handlers.js: 検索・フィルターイベント処理（Task 8で追加、setupSearchFilterListeners等） -->
+  <script src="js/search-filter-handlers.js"></script>
   <!-- event-handler.js: イベント処理（setupEventListeners, handleAddCard等） -->
   <script src="js/event-handler.js"></script>
   <!-- drag-handler.js: ドラッグ&ドロップ処理（setupDragAndDropListeners, handleDragStart, handleDrop等） -->
